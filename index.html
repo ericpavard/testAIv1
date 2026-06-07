@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SocialHub — Quản lý đa chi nhánh</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0f1117;
+  --bg2:#161b26;
+  --bg3:#1e2535;
+  --bg4:#252d3d;
+  --border:#2a3347;
+  --border2:#3a4560;
+  --text:#e8eaf0;
+  --text2:#9aa3b8;
+  --text3:#6b7592;
+  --accent:#4f8ef7;
+  --accent2:#3d7be8;
+  --green:#2dd4a0;
+  --red:#f05252;
+  --amber:#f59e0b;
+  --purple:#a78bfa;
+  --pink:#f472b6;
+  --radius:10px;
+  --radius2:14px;
+}
+body{font-family:'Be Vietnam Pro',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;font-size:14px}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer;border:none;background:none}
+input,textarea,select{font-family:inherit;color:var(--text);background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:9px 12px;font-size:13px;outline:none;width:100%;transition:border .2s}
+input:focus,textarea:focus,select:focus{border-color:var(--accent)}
+textarea{resize:vertical;line-height:1.6}
+select option{background:var(--bg3)}
+
+/* Layout */
+.app{display:flex;height:100vh;overflow:hidden}
+.sidebar{width:240px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+.main{flex:1;overflow:hidden;display:flex;flex-direction:column}
+.topbar{height:56px;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:12px;flex-shrink:0}
+.content{flex:1;overflow-y:auto;padding:24px}
+
+/* Sidebar */
+.sidebar-logo{padding:18px 18px 14px;border-bottom:1px solid var(--border)}
+.logo-text{font-size:17px;font-weight:700;color:var(--text);letter-spacing:-.4px}
+.logo-text span{color:var(--accent)}
+.sidebar-section{padding:10px 10px 4px;font-size:10px;font-weight:600;color:var(--text3);letter-spacing:.8px;text-transform:uppercase}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;margin:1px 8px;cursor:pointer;color:var(--text2);font-size:13px;font-weight:500;transition:all .15s;user-select:none}
+.nav-item:hover{background:var(--bg3);color:var(--text)}
+.nav-item.active{background:var(--accent);color:#fff}
+.nav-item svg{width:16px;height:16px;flex-shrink:0;opacity:.8}
+.nav-item.active svg{opacity:1}
+.branch-list{flex:1;overflow-y:auto;padding:4px 0}
+.branch-item{display:flex;align-items:center;gap:9px;padding:8px 14px;cursor:pointer;transition:background .15s;font-size:12px;color:var(--text2)}
+.branch-item:hover{background:var(--bg3)}
+.branch-item.active{background:var(--bg3);color:var(--text)}
+.dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.dot.live{background:var(--green);box-shadow:0 0 6px var(--green)}
+.dot.offline{background:var(--text3)}
+.branch-name{flex:1;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{background:var(--bg4);color:var(--text2);font-size:10px;padding:2px 6px;border-radius:20px;font-weight:600}
+.sidebar-footer{padding:12px;border-top:1px solid var(--border)}
+.btn-add{width:100%;padding:9px;background:var(--bg3);border:1px dashed var(--border2);border-radius:var(--radius);color:var(--text2);font-size:12px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;transition:all .2s}
+.btn-add:hover{border-color:var(--accent);color:var(--accent);background:rgba(79,142,247,.08)}
+
+/* Topbar */
+.topbar-title{font-size:15px;font-weight:600;color:var(--text)}
+.topbar-sub{font-size:12px;color:var(--text3);margin-left:2px}
+.topbar-spacer{flex:1}
+.stat-chip{display:flex;align-items:center;gap:6px;background:var(--bg3);border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;color:var(--text2)}
+.stat-chip strong{color:var(--text);font-weight:600}
+.btn-primary{background:var(--accent);color:#fff;border-radius:var(--radius);padding:8px 16px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;cursor:pointer;transition:background .15s;border:none}
+.btn-primary:hover{background:var(--accent2)}
+.btn-sm{padding:6px 12px;font-size:12px;border-radius:7px}
+
+/* Cards */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius2);padding:18px}
+.card-sm{padding:14px}
+.metric-label{font-size:11px;color:var(--text3);font-weight:500;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.metric-val{font-size:26px;font-weight:700;color:var(--text);letter-spacing:-.5px}
+.metric-sub{font-size:11px;color:var(--text3);margin-top:3px}
+.metric-up{color:var(--green);font-size:11px;font-weight:600}
+.metric-dn{color:var(--red);font-size:11px;font-weight:600}
+
+/* Branch cards */
+.branch-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius2);padding:16px;cursor:pointer;transition:border-color .15s}
+.branch-card:hover{border-color:var(--border2)}
+.branch-card.selected{border-color:var(--accent)}
+.branch-card-header{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.branch-avatar{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0}
+.branch-card-name{font-weight:600;font-size:13px;color:var(--text)}
+.branch-card-loc{font-size:11px;color:var(--text3);margin-top:2px}
+.branch-card-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mini-stat{background:var(--bg3);border-radius:7px;padding:8px 10px}
+.mini-stat-val{font-size:15px;font-weight:700;color:var(--text)}
+.mini-stat-lbl{font-size:10px;color:var(--text3);margin-top:2px}
+
+/* Queue */
+.queue-list{display:flex;flex-direction:column;gap:8px}
+.queue-item{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;display:flex;align-items:center;gap:12px}
+.queue-item:hover{border-color:var(--border2)}
+.status-pill{font-size:10px;font-weight:600;padding:3px 9px;border-radius:20px;flex-shrink:0;letter-spacing:.3px}
+.s-draft{background:rgba(107,117,146,.15);color:var(--text2)}
+.s-scheduled{background:rgba(245,158,11,.12);color:var(--amber)}
+.s-posted{background:rgba(45,212,160,.12);color:var(--green)}
+.s-failed{background:rgba(240,82,82,.12);color:var(--red)}
+.queue-content{flex:1;min-width:0}
+.queue-text{font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:4px}
+.queue-meta{font-size:11px;color:var(--text3)}
+.queue-actions{display:flex;gap:6px;flex-shrink:0}
+.icon-btn{width:30px;height:30px;border-radius:7px;background:var(--bg3);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s;color:var(--text2)}
+.icon-btn:hover{border-color:var(--accent);color:var(--accent)}
+.icon-btn.danger:hover{border-color:var(--red);color:var(--red)}
+
+/* Compose */
+.compose-wrap{display:grid;grid-template-columns:1fr 340px;gap:20px}
+.label{font-size:12px;font-weight:600;color:var(--text2);margin-bottom:6px;display:block}
+.form-group{margin-bottom:16px}
+.platform-row{display:flex;gap:8px}
+.platform-btn{flex:1;padding:9px 8px;background:var(--bg3);border:1.5px solid var(--border);border-radius:var(--radius);color:var(--text2);font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;transition:all .15s}
+.platform-btn:hover{border-color:var(--border2);color:var(--text)}
+.platform-btn.active{border-color:var(--accent);background:rgba(79,142,247,.1);color:var(--accent)}
+.platform-btn.fb.active{border-color:#1877f2;background:rgba(24,119,242,.1);color:#4a9eff}
+.platform-btn.tt.active{border-color:#ff0050;background:rgba(255,0,80,.1);color:#ff4d80}
+.platform-btn.ig.active{border-color:#e1306c;background:rgba(225,48,108,.1);color:#e1306c}
+.preview-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius2);padding:16px;height:fit-content}
+.preview-header{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px}
+.preview-fb{background:var(--bg);border-radius:10px;padding:14px}
+.fb-page-row{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+.fb-avatar{width:34px;height:34px;background:linear-gradient(135deg,#1877f2,#0a52c5);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff}
+.fb-page-name{font-size:13px;font-weight:600;color:var(--text)}
+.fb-time{font-size:11px;color:var(--text3)}
+.fb-body{font-size:13px;color:var(--text);line-height:1.6}
+.fb-reactions{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:11px;color:var(--text3)}
+.action-row{display:flex;gap:8px;margin-top:16px}
+.btn-secondary{background:var(--bg3);color:var(--text2);border:1px solid var(--border);border-radius:var(--radius);padding:8px 14px;font-size:13px;font-weight:500;cursor:pointer;transition:all .15s}
+.btn-secondary:hover{border-color:var(--border2);color:var(--text)}
+.btn-danger{background:rgba(240,82,82,.1);color:var(--red);border:1px solid rgba(240,82,82,.3);border-radius:var(--radius);padding:8px 14px;font-size:13px;font-weight:500;cursor:pointer}
+.ai-row{display:flex;gap:8px;margin-bottom:10px;align-items:flex-start}
+.ai-prompt{flex:1}
+.ai-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(167,139,250,.1);border:1px solid rgba(167,139,250,.25);border-radius:20px;padding:3px 10px;font-size:11px;color:var(--purple);font-weight:600;margin-bottom:8px}
+.spinner{width:14px;height:14px;border:2px solid rgba(167,139,250,.2);border-top-color:var(--purple);border-radius:50%;animation:spin .6s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.char-count{font-size:11px;color:var(--text3);text-align:right;margin-top:4px}
+.char-warn{color:var(--amber)}
+.char-over{color:var(--red)}
+
+/* Facebook API tab */
+.fb-setup{max-width:580px}
+.token-row{display:flex;gap:8px}
+.token-input{flex:1;font-family:'JetBrains Mono',monospace;font-size:12px}
+.connection-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;display:flex;align-items:center;gap:12px;margin-bottom:8px;cursor:pointer;transition:border-color .15s}
+.connection-card:hover{border-color:var(--border2)}
+.connection-card.selected{border-color:var(--accent)}
+.page-icon{width:36px;height:36px;background:linear-gradient(135deg,#1877f2,#0a52c5);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff;flex-shrink:0}
+.page-info{flex:1}
+.page-name{font-size:13px;font-weight:600;color:var(--text)}
+.page-id{font-size:11px;color:var(--text3);font-family:'JetBrains Mono',monospace}
+.check-icon{width:18px;height:18px;background:var(--accent);border-radius:50%;display:flex;align-items:center;justify-content:center}
+.divider{height:1px;background:var(--border);margin:20px 0}
+.section-title{font-size:13px;font-weight:700;color:var(--text);margin-bottom:14px}
+.alert{border-radius:var(--radius);padding:10px 14px;font-size:12px;margin-bottom:14px;line-height:1.5}
+.alert-info{background:rgba(79,142,247,.08);border:1px solid rgba(79,142,247,.2);color:#7ab4ff}
+.alert-success{background:rgba(45,212,160,.08);border:1px solid rgba(45,212,160,.2);color:var(--green)}
+.alert-err{background:rgba(240,82,82,.08);border:1px solid rgba(240,82,82,.2);color:#f87171}
+.schedule-row{display:flex;gap:8px}
+.schedule-toggle{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2);cursor:pointer;user-select:none;margin-bottom:12px}
+.toggle-switch{width:36px;height:20px;background:var(--bg4);border:1px solid var(--border);border-radius:20px;position:relative;transition:background .2s;flex-shrink:0}
+.toggle-switch.on{background:var(--accent);border-color:var(--accent)}
+.toggle-knob{width:14px;height:14px;background:#fff;border-radius:50%;position:absolute;top:2px;left:2px;transition:left .2s}
+.toggle-switch.on .toggle-knob{left:18px}
+.tab-bar{display:flex;gap:2px;background:var(--bg3);border-radius:var(--radius);padding:3px;margin-bottom:20px}
+.tab{flex:1;padding:8px 12px;border-radius:7px;font-size:12px;font-weight:600;color:var(--text3);cursor:pointer;text-align:center;transition:all .15s}
+.tab.active{background:var(--bg);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.filter-bar{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+.filter-btn{padding:5px 12px;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:var(--bg3);color:var(--text2);transition:all .15s}
+.filter-btn:hover{border-color:var(--border2);color:var(--text)}
+.filter-btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.empty-state{text-align:center;padding:48px 20px;color:var(--text3)}
+.empty-icon{font-size:36px;margin-bottom:12px;opacity:.4}
+.empty-text{font-size:13px}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.section-h{font-size:15px;font-weight:700;color:var(--text)}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:100;backdrop-filter:blur(2px)}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:16px;padding:24px;width:420px;max-width:90vw}
+.modal-title{font-size:16px;font-weight:700;margin-bottom:18px}
+.modal-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+.scrollbar::-webkit-scrollbar{width:4px}
+.scrollbar::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.color-swatch{width:12px;height:12px;border-radius:3px;flex-shrink:0}
+.post-now-compose{background:var(--green);color:#0f1117;border:none;font-weight:700}
+.post-now-compose:hover{background:#25c492}
+.schedule-btn-c{background:var(--amber);color:#0f1117;border:none;font-weight:700}
+.schedule-btn-c:hover{background:#e08e00}
+</style>
+</head>
+<body>
+
+<div class="app">
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-text">Social<span>Hub</span></div>
+    <div style="font-size:10px;color:var(--text3);margin-top:2px">Quản lý đa chi nhánh</div>
+  </div>
+
+  <div style="padding:10px 8px 4px">
+    <div class="nav-item active" onclick="showTab('overview')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      Tổng quan
+    </div>
+    <div class="nav-item" onclick="showTab('queue')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+      Hàng chờ đăng
+      <span class="badge" id="queue-badge">0</span>
+    </div>
+    <div class="nav-item" onclick="showTab('compose')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      Soạn bài
+    </div>
+    <div class="nav-item" onclick="showTab('facebook')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+      Facebook API
+    </div>
+  </div>
+
+  <div class="sidebar-section">Chi nhánh</div>
+  <div class="branch-list scrollbar" id="branch-sidebar"></div>
+
+  <div class="sidebar-footer">
+    <div class="btn-add" onclick="openAddBranch()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Thêm chi nhánh
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div>
+      <div class="topbar-title" id="topbar-title">Tổng quan hệ thống</div>
+      <div class="topbar-sub" id="topbar-sub">Tất cả chi nhánh</div>
+    </div>
+    <div class="topbar-spacer"></div>
+    <div class="stat-chip"><strong id="hdr-posts">0</strong> bài đăng</div>
+    <div class="stat-chip"><strong id="hdr-reach">0</strong> tiếp cận</div>
+    <div class="stat-chip"><strong id="hdr-queue">0</strong> hàng chờ</div>
+    <button class="btn-primary" onclick="showTab('compose')">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Tạo bài mới
+    </button>
+  </div>
+
+  <div class="content scrollbar">
+
+    <!-- OVERVIEW TAB -->
+    <div id="tab-overview">
+      <div class="grid4" style="margin-bottom:20px" id="overview-metrics"></div>
+      <div class="section-header">
+        <div class="section-h">Các chi nhánh</div>
+        <button class="btn-secondary" style="font-size:12px;padding:6px 12px" onclick="openAddBranch()">+ Thêm</button>
+      </div>
+      <div class="grid3" id="branch-cards"></div>
+    </div>
+
+    <!-- QUEUE TAB -->
+    <div id="tab-queue" style="display:none">
+      <div class="section-header">
+        <div class="section-h">Hàng chờ đăng bài</div>
+        <button class="btn-primary btn-sm" onclick="showTab('compose')">+ Tạo bài</button>
+      </div>
+      <div class="filter-bar" id="queue-filters">
+        <div class="filter-btn active" onclick="setFilter('all',this)">Tất cả</div>
+        <div class="filter-btn" onclick="setFilter('draft',this)">Bản nháp</div>
+        <div class="filter-btn" onclick="setFilter('scheduled',this)">Đã lên lịch</div>
+        <div class="filter-btn" onclick="setFilter('posted',this)">Đã đăng</div>
+        <div class="filter-btn" onclick="setFilter('failed',this)">Đăng lỗi</div>
+      </div>
+      <div class="queue-list" id="queue-list"></div>
+    </div>
+
+    <!-- COMPOSE TAB -->
+    <div id="tab-compose" style="display:none">
+      <div class="section-header">
+        <div class="section-h">Soạn bài mới</div>
+      </div>
+      <div class="compose-wrap">
+        <div>
+          <div class="form-group">
+            <span class="label">Chi nhánh</span>
+            <select id="compose-branch"></select>
+          </div>
+          <div class="form-group">
+            <span class="label">Nền tảng</span>
+            <div class="platform-row">
+              <div class="platform-btn fb active" onclick="setPlatform('facebook',this)">📘 Facebook</div>
+              <div class="platform-btn tt" onclick="setPlatform('tiktok',this)">🎵 TikTok</div>
+              <div class="platform-btn ig" onclick="setPlatform('instagram',this)">📸 Instagram</div>
+            </div>
+          </div>
+          <div class="form-group">
+            <div class="ai-badge">✦ Claude AI</div>
+            <div class="ai-row">
+              <input class="ai-prompt" type="text" id="ai-prompt" placeholder="Nhập chủ đề, ví dụ: khuyến mãi cuối tuần, menu mới…" />
+              <button class="btn-primary btn-sm" onclick="generateAI()" id="ai-btn">Viết</button>
+            </div>
+            <div class="form-group">
+              <textarea id="compose-text" rows="8" placeholder="Nội dung bài viết sẽ hiển thị ở đây…" oninput="updatePreview();updateCharCount()"></textarea>
+              <div class="char-count" id="char-count">0 / 500</div>
+            </div>
+          </div>
+          <div id="schedule-section">
+            <div class="schedule-toggle" onclick="toggleSchedule()">
+              <div class="toggle-switch" id="schedule-toggle-sw"><div class="toggle-knob"></div></div>
+              <span>Lên lịch đăng</span>
+            </div>
+            <div id="schedule-inputs" style="display:none">
+              <div class="schedule-row">
+                <div style="flex:1"><span class="label">Ngày</span><input type="date" id="sched-date"></div>
+                <div style="flex:1"><span class="label">Giờ</span><input type="time" id="sched-time"></div>
+              </div>
+            </div>
+          </div>
+          <div class="action-row">
+            <button class="btn-secondary" onclick="saveDraft()">Lưu nháp</button>
+            <button class="btn-primary schedule-btn-c" id="schedule-btn-c" style="display:none" onclick="schedulePost()">📅 Lên lịch</button>
+            <button class="btn-primary post-now-compose" onclick="postNow()">🚀 Đăng ngay</button>
+          </div>
+          <div id="compose-msg" style="margin-top:10px;font-size:12px;display:none"></div>
+        </div>
+        <div>
+          <div class="preview-card">
+            <div class="preview-header">Xem trước</div>
+            <div class="preview-fb" id="preview-box">
+              <div class="fb-page-row">
+                <div class="fb-avatar" id="prev-avatar">?</div>
+                <div>
+                  <div class="fb-page-name" id="prev-name">Chọn chi nhánh</div>
+                  <div class="fb-time">Vừa xong · 🌐</div>
+                </div>
+              </div>
+              <div class="fb-body" id="prev-body" style="color:var(--text3);font-style:italic">Nội dung bài viết sẽ hiện ở đây…</div>
+              <div class="fb-reactions">
+                <span>👍 Thích · 💬 Bình luận · 🔗 Chia sẻ</span>
+                <span>0 lượt tương tác</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FACEBOOK API TAB -->
+    <div id="tab-facebook" style="display:none">
+      <div class="fb-setup">
+        <div class="section-header"><div class="section-h">Kết nối Facebook Page API</div></div>
+        <div class="alert alert-info">
+          Lấy <strong>Page Access Token</strong> tại <a href="https://developers.facebook.com/tools/explorer" target="_blank" style="color:#7ab4ff;text-decoration:underline">developers.facebook.com/tools/explorer</a> — chọn quyền <code>pages_manage_posts</code> và <code>pages_read_engagement</code>.
+        </div>
+        <div class="form-group">
+          <span class="label">Page Access Token</span>
+          <div class="token-row">
+            <input class="token-input" type="password" id="fb-token" placeholder="EAAxxxxxxxxxxxxx…" />
+            <button class="btn-primary" onclick="verifyToken()">Kiểm tra</button>
+          </div>
+        </div>
+        <div id="fb-token-msg"></div>
+        <div id="fb-pages-section" style="display:none">
+          <div class="divider"></div>
+          <div class="section-title">Chọn Facebook Page</div>
+          <div id="fb-pages-list"></div>
+          <div id="fb-compose-section" style="display:none;margin-top:20px">
+            <div class="divider"></div>
+            <div class="section-title">Soạn & đăng bài</div>
+            <div class="form-group">
+              <span class="label">Nội dung bài viết</span>
+              <textarea id="fb-post-text" rows="5" placeholder="Nhập nội dung bài đăng…"></textarea>
+            </div>
+            <div class="form-group">
+              <div class="schedule-toggle" onclick="toggleFbSchedule()">
+                <div class="toggle-switch" id="fb-schedule-sw"><div class="toggle-knob"></div></div>
+                <span>Lên lịch đăng</span>
+              </div>
+              <div id="fb-sched-inputs" style="display:none">
+                <div class="alert alert-info" style="margin-bottom:10px;font-size:11px">Thời gian tối thiểu 10 phút từ hiện tại, tối đa 6 tháng.</div>
+                <div class="schedule-row">
+                  <div style="flex:1"><span class="label">Ngày</span><input type="date" id="fb-sched-date"></div>
+                  <div style="flex:1"><span class="label">Giờ</span><input type="time" id="fb-sched-time"></div>
+                </div>
+              </div>
+            </div>
+            <div class="action-row">
+              <button class="btn-primary post-now-compose" onclick="postToFacebook()">🚀 Đăng lên Facebook</button>
+            </div>
+            <div id="fb-post-msg" style="margin-top:10px;font-size:12px;display:none"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<!-- ADD BRANCH MODAL -->
+<div class="modal-overlay" id="add-modal" style="display:none" onclick="closeModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title">Thêm chi nhánh mới</div>
+    <div class="form-group"><span class="label">Tên chi nhánh</span><input type="text" id="new-branch-name" placeholder="VD: Cơ sở Quận 1"></div>
+    <div class="form-group"><span class="label">Địa chỉ / Mô tả</span><input type="text" id="new-branch-loc" placeholder="VD: 123 Nguyễn Huệ, Q.1, TP.HCM"></div>
+    <div class="form-group">
+      <span class="label">Màu đại diện</span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap" id="color-picker"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="document.getElementById('add-modal').style.display='none'">Huỷ</button>
+      <button class="btn-primary" onclick="addBranch()">Thêm chi nhánh</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────────────────────
+const COLORS = [
+  {name:'Xanh lam',hex:'#4f8ef7',bg:'rgba(79,142,247,.15)'},
+  {name:'Xanh lá',hex:'#2dd4a0',bg:'rgba(45,212,160,.15)'},
+  {name:'Tím',hex:'#a78bfa',bg:'rgba(167,139,250,.15)'},
+  {name:'Hồng',hex:'#f472b6',bg:'rgba(244,114,182,.15)'},
+  {name:'Cam',hex:'#f59e0b',bg:'rgba(245,158,11,.15)'},
+  {name:'Đỏ',hex:'#f05252',bg:'rgba(240,82,82,.15)'},
+];
+let selectedColor = 0;
+
+let branches = [
+  {id:1,name:'Cơ sở Quận 1',loc:'123 Nguyễn Huệ, Q.1',live:true,posts:28,reach:14200,colorIdx:0},
+  {id:2,name:'Cơ sở Quận 3',loc:'456 Võ Văn Tần, Q.3',live:true,posts:17,reach:8900,colorIdx:1},
+  {id:3,name:'Cơ sở Gò Vấp',loc:'789 Quang Trung, GV',live:false,posts:9,reach:3400,colorIdx:2},
+];
+
+let queue = [
+  {id:1,text:'🌟 Cuối tuần này CƠ SỞ QUẬN 1 có siêu khuyến mãi 30%! Đừng bỏ lỡ nhé bạn ơi…',branch:'Cơ sở Quận 1',platform:'facebook',status:'scheduled',time:'12/06/2025 09:00'},
+  {id:2,text:'Menu mới đã ra mắt! Thực đơn tháng 6 với hơn 20 món mới hấp dẫn đang chờ bạn khám phá.',branch:'Cơ sở Quận 3',platform:'instagram',status:'draft',time:'—'},
+  {id:3,text:'Chào buổi sáng! Hôm nay Cơ sở Gò Vấp khai trương dịch vụ mới. Ghé thăm ngay!',branch:'Cơ sở Gò Vấp',platform:'facebook',status:'posted',time:'08/06/2025 08:00'},
+  {id:4,text:'Lỗi kết nối khi đăng bài. Hệ thống sẽ tự thử lại sau 30 phút.',branch:'Cơ sở Quận 1',platform:'tiktok',status:'failed',time:'07/06/2025 14:00'},
+];
+
+let nextId = 10;
+let currentFilter = 'all';
+let currentTab = 'overview';
+let scheduledOn = false;
+let fbScheduledOn = false;
+let selectedPlatform = 'facebook';
+let fbSelectedPage = null;
+let fbToken = '';
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+function init(){
+  renderColorPicker();
+  renderSidebar();
+  renderBranchCards();
+  renderMetrics();
+  renderQueue();
+  populateComposeBranches();
+  updateHeaderStats();
+  updateQueueBadge();
+  // set default schedule date
+  const d = new Date(); d.setDate(d.getDate()+1);
+  document.getElementById('sched-date').value = d.toISOString().split('T')[0];
+  document.getElementById('sched-time').value = '09:00';
+  document.getElementById('fb-sched-date').value = d.toISOString().split('T')[0];
+  document.getElementById('fb-sched-time').value = '09:00';
+}
+
+function renderColorPicker(){
+  const cp = document.getElementById('color-picker');
+  cp.innerHTML = COLORS.map((c,i)=>`
+    <div onclick="selectColor(${i})" id="cp-${i}" style="width:28px;height:28px;border-radius:6px;background:${c.hex};cursor:pointer;border:2px solid ${i===selectedColor?'#fff':'transparent'};transition:border .15s"></div>
+  `).join('');
+}
+
+function selectColor(i){
+  selectedColor = i;
+  renderColorPicker();
+}
+
+// ─── SIDEBAR ──────────────────────────────────────────────────────────────────
+function renderSidebar(){
+  const el = document.getElementById('branch-sidebar');
+  el.innerHTML = branches.map(b=>`
+    <div class="branch-item" onclick="selectBranch(${b.id})">
+      <div class="dot ${b.live?'live':'offline'}"></div>
+      <div class="branch-name">${b.name}</div>
+      <div class="badge">${b.posts}</div>
+    </div>
+  `).join('');
+}
+
+function selectBranch(id){
+  const b = branches.find(x=>x.id===id);
+  if(!b) return;
+  document.getElementById('topbar-title').textContent = b.name;
+  document.getElementById('topbar-sub').textContent = b.loc;
+}
+
+// ─── OVERVIEW ────────────────────────────────────────────────────────────────
+function renderMetrics(){
+  const totalPosts = branches.reduce((a,b)=>a+b.posts,0);
+  const totalReach = branches.reduce((a,b)=>a+b.reach,0);
+  const liveCount = branches.filter(b=>b.live).length;
+  const queueCount = queue.filter(q=>q.status==='scheduled'||q.status==='draft').length;
+  document.getElementById('overview-metrics').innerHTML = `
+    <div class="card card-sm">
+      <div class="metric-label">Tổng bài đăng</div>
+      <div class="metric-val">${totalPosts}</div>
+      <div class="metric-sub metric-up">↑ +12% tuần này</div>
+    </div>
+    <div class="card card-sm">
+      <div class="metric-label">Lượt tiếp cận</div>
+      <div class="metric-val">${fmtNum(totalReach)}</div>
+      <div class="metric-sub metric-up">↑ +8.4%</div>
+    </div>
+    <div class="card card-sm">
+      <div class="metric-label">Chi nhánh live</div>
+      <div class="metric-val">${liveCount} / ${branches.length}</div>
+      <div class="metric-sub" style="color:var(--text3)">${branches.length-liveCount} offline</div>
+    </div>
+    <div class="card card-sm">
+      <div class="metric-label">Hàng chờ</div>
+      <div class="metric-val">${queueCount}</div>
+      <div class="metric-sub" style="color:var(--text3)">bài sắp đăng</div>
+    </div>
+  `;
+}
+
+function renderBranchCards(){
+  const el = document.getElementById('branch-cards');
+  el.innerHTML = branches.map(b=>{
+    const c = COLORS[b.colorIdx||0];
+    const initials = b.name.split(' ').slice(-2).map(w=>w[0]).join('').toUpperCase();
+    return `
+    <div class="branch-card" onclick="selectBranch(${b.id})">
+      <div class="branch-card-header">
+        <div class="branch-avatar" style="background:${c.bg};color:${c.hex}">${initials}</div>
+        <div style="flex:1;min-width:0">
+          <div class="branch-card-name">${b.name}</div>
+          <div class="branch-card-loc">${b.loc}</div>
+        </div>
+        <div class="dot ${b.live?'live':'offline'}"></div>
+      </div>
+      <div class="branch-card-stats">
+        <div class="mini-stat">
+          <div class="mini-stat-val">${b.posts}</div>
+          <div class="mini-stat-lbl">Bài đăng</div>
+        </div>
+        <div class="mini-stat">
+          <div class="mini-stat-val">${fmtNum(b.reach)}</div>
+          <div class="mini-stat-lbl">Tiếp cận</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function updateHeaderStats(){
+  document.getElementById('hdr-posts').textContent = branches.reduce((a,b)=>a+b.posts,0);
+  document.getElementById('hdr-reach').textContent = fmtNum(branches.reduce((a,b)=>a+b.reach,0));
+  document.getElementById('hdr-queue').textContent = queue.filter(q=>q.status==='scheduled'||q.status==='draft').length;
+}
+
+// ─── QUEUE ────────────────────────────────────────────────────────────────────
+function renderQueue(){
+  const el = document.getElementById('queue-list');
+  const items = queue.filter(q=> currentFilter==='all' || q.status===currentFilter);
+  if(!items.length){
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">Không có bài nào</div></div>`;
+    return;
+  }
+  el.innerHTML = items.map(q=>`
+    <div class="queue-item">
+      <div class="status-pill s-${q.status}">${statusLabel(q.status)}</div>
+      <div class="queue-content">
+        <div class="queue-text">${q.text}</div>
+        <div class="queue-meta">${platformIcon(q.platform)} ${q.platform} · ${q.branch} · ${q.time}</div>
+      </div>
+      <div class="queue-actions">
+        ${q.status==='draft'?`<div class="icon-btn" onclick="postQueueItem(${q.id})" title="Đăng ngay"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>`:''}
+        <div class="icon-btn danger" onclick="deleteQueueItem(${q.id})" title="Xoá"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></div>
+      </div>
+    </div>
+  `).join('');
+  updateQueueBadge();
+}
+
+function statusLabel(s){
+  return {draft:'Bản nháp',scheduled:'Đã lên lịch',posted:'Đã đăng',failed:'Đăng lỗi'}[s]||s;
+}
+function platformIcon(p){
+  return {facebook:'📘',tiktok:'🎵',instagram:'📸'}[p]||'📱';
+}
+function setFilter(f,el){
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  renderQueue();
+}
+function postQueueItem(id){
+  const q = queue.find(x=>x.id===id);
+  if(q){q.status='posted';q.time=new Date().toLocaleString('vi-VN').replace(',','');}
+  renderQueue();updateHeaderStats();renderMetrics();
+}
+function deleteQueueItem(id){
+  queue = queue.filter(x=>x.id!==id);
+  renderQueue();updateHeaderStats();renderMetrics();
+}
+function updateQueueBadge(){
+  document.getElementById('queue-badge').textContent = queue.filter(q=>q.status==='scheduled'||q.status==='draft').length;
+}
+
+// ─── COMPOSE ─────────────────────────────────────────────────────────────────
+function populateComposeBranches(){
+  const sel = document.getElementById('compose-branch');
+  sel.innerHTML = branches.map(b=>`<option value="${b.id}">${b.name}</option>`).join('');
+  sel.onchange = updatePreview;
+  updatePreview();
+}
+
+function setPlatform(p, el){
+  selectedPlatform = p;
+  document.querySelectorAll('.platform-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function toggleSchedule(){
+  scheduledOn = !scheduledOn;
+  const sw = document.getElementById('schedule-toggle-sw');
+  sw.classList.toggle('on', scheduledOn);
+  document.getElementById('schedule-inputs').style.display = scheduledOn?'block':'none';
+  document.getElementById('schedule-btn-c').style.display = scheduledOn?'flex':'none';
+}
+
+function updatePreview(){
+  const sel = document.getElementById('compose-branch');
+  const bid = parseInt(sel.value);
+  const b = branches.find(x=>x.id===bid);
+  if(b){
+    const c = COLORS[b.colorIdx||0];
+    const initials = b.name.split(' ').slice(-2).map(w=>w[0]).join('').toUpperCase();
+    document.getElementById('prev-avatar').textContent = initials;
+    document.getElementById('prev-avatar').style.background = `linear-gradient(135deg,${c.hex},${c.hex}99)`;
+    document.getElementById('prev-name').textContent = b.name;
+  }
+  const txt = document.getElementById('compose-text').value;
+  const prevBody = document.getElementById('prev-body');
+  if(txt.trim()){
+    prevBody.textContent = txt;
+    prevBody.style.fontStyle = 'normal';
+    prevBody.style.color = 'var(--text)';
+  } else {
+    prevBody.textContent = 'Nội dung bài viết sẽ hiện ở đây…';
+    prevBody.style.fontStyle = 'italic';
+    prevBody.style.color = 'var(--text3)';
+  }
+}
+
+function updateCharCount(){
+  const txt = document.getElementById('compose-text').value;
+  const len = txt.length;
+  const el = document.getElementById('char-count');
+  el.textContent = `${len} / 500`;
+  el.className = 'char-count' + (len>500?' char-over':len>400?' char-warn':'');
+}
+
+async function generateAI(){
+  const prompt = document.getElementById('ai-prompt').value.trim();
+  const sel = document.getElementById('compose-branch');
+  const bid = parseInt(sel.value);
+  const branch = branches.find(x=>x.id===bid);
+  if(!prompt){showComposeMsg('Nhập chủ đề để Claude viết nội dung!','var(--amber)');return;}
+
+  const btn = document.getElementById('ai-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div>';
+
+  const sysPrompt = `Bạn là chuyên gia viết nội dung mạng xã hội cho doanh nghiệp Việt Nam. Viết bài đăng Facebook ngắn gọn, hấp dẫn, có emoji phù hợp, phù hợp văn hóa Việt. Tối đa 300 từ. Chỉ trả về nội dung bài đăng, không giải thích thêm.`;
+  const userMsg = `Viết bài đăng Facebook cho chi nhánh "${branch?.name||'cửa hàng'}" về chủ đề: ${prompt}. Nền tảng: ${selectedPlatform}. Hãy viết tự nhiên, thân thiện, thu hút tương tác.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:600,
+        system:sysPrompt,
+        messages:[{role:'user',content:userMsg}]
+      })
+    });
+    const data = await res.json();
+    const text = data.content?.map(c=>c.text||'').join('') || '';
+    if(text){
+      document.getElementById('compose-text').value = text.trim();
+      updatePreview();updateCharCount();
+      showComposeMsg('✓ Claude đã viết xong!','var(--green)');
+    } else {
+      showComposeMsg('Lỗi: không nhận được phản hồi từ AI.','var(--red)');
+    }
+  } catch(e){
+    showComposeMsg('Lỗi kết nối AI. Kiểm tra mạng.','var(--red)');
+  }
+  btn.disabled = false;
+  btn.textContent = 'Viết';
+}
+
+function showComposeMsg(msg, color){
+  const el = document.getElementById('compose-msg');
+  el.textContent = msg;
+  el.style.color = color;
+  el.style.display = 'block';
+  setTimeout(()=>el.style.display='none', 3000);
+}
+
+function saveDraft(){
+  const text = document.getElementById('compose-text').value.trim();
+  if(!text){showComposeMsg('Nhập nội dung trước!','var(--amber)');return;}
+  const sel = document.getElementById('compose-branch');
+  const branch = branches.find(x=>x.id===parseInt(sel.value));
+  queue.push({id:nextId++,text,branch:branch?.name||'',platform:selectedPlatform,status:'draft',time:'—'});
+  renderQueue();updateHeaderStats();renderMetrics();updateQueueBadge();
+  showComposeMsg('✓ Đã lưu bản nháp!','var(--green)');
+  document.getElementById('compose-text').value='';updatePreview();updateCharCount();
+}
+
+function schedulePost(){
+  const text = document.getElementById('compose-text').value.trim();
+  const date = document.getElementById('sched-date').value;
+  const time = document.getElementById('sched-time').value;
+  if(!text){showComposeMsg('Nhập nội dung trước!','var(--amber)');return;}
+  if(!date||!time){showComposeMsg('Chọn ngày và giờ đăng!','var(--amber)');return;}
+  const sel = document.getElementById('compose-branch');
+  const branch = branches.find(x=>x.id===parseInt(sel.value));
+  const dt = new Date(`${date}T${time}`);
+  const timeStr = dt.toLocaleDateString('vi-VN')+' '+dt.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
+  queue.push({id:nextId++,text,branch:branch?.name||'',platform:selectedPlatform,status:'scheduled',time:timeStr});
+  renderQueue();updateHeaderStats();renderMetrics();updateQueueBadge();
+  showComposeMsg(`✓ Đã lên lịch đăng lúc ${timeStr}!`,'var(--green)');
+  document.getElementById('compose-text').value='';updatePreview();updateCharCount();
+}
+
+function postNow(){
+  const text = document.getElementById('compose-text').value.trim();
+  if(!text){showComposeMsg('Nhập nội dung trước!','var(--amber)');return;}
+  const sel = document.getElementById('compose-branch');
+  const branch = branches.find(x=>x.id===parseInt(sel.value));
+  const now = new Date().toLocaleDateString('vi-VN')+' '+new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
+  queue.push({id:nextId++,text,branch:branch?.name||'',platform:selectedPlatform,status:'posted',time:now});
+  if(branch){branch.posts++;branch.reach+=Math.floor(Math.random()*500+100);}
+  renderQueue();updateHeaderStats();renderMetrics();renderSidebar();renderBranchCards();updateQueueBadge();
+  showComposeMsg('🚀 Đã đăng bài thành công!','var(--green)');
+  document.getElementById('compose-text').value='';updatePreview();updateCharCount();
+}
+
+// ─── FACEBOOK API ─────────────────────────────────────────────────────────────
+async function verifyToken(){
+  const token = document.getElementById('fb-token').value.trim();
+  if(!token){showFbMsg('Nhập token trước!','alert-err');return;}
+  fbToken = token;
+  showFbMsg('⏳ Đang kiểm tra token…','alert-info');
+  try{
+    const res = await fetch(`https://graph.facebook.com/v19.0/me/accounts?access_token=${token}`);
+    const data = await res.json();
+    if(data.error){showFbMsg(`❌ Lỗi: ${data.error.message}`,'alert-err');return;}
+    if(!data.data?.length){showFbMsg('Token hợp lệ nhưng không tìm thấy Page nào.','alert-err');return;}
+    showFbMsg(`✓ Token hợp lệ! Tìm thấy ${data.data.length} page.`,'alert-success');
+    renderFbPages(data.data);
+    document.getElementById('fb-pages-section').style.display='block';
+  }catch(e){
+    showFbMsg('Lỗi kết nối. Kiểm tra token và kết nối mạng.','alert-err');
+  }
+}
+
+function renderFbPages(pages){
+  const el = document.getElementById('fb-pages-list');
+  el.innerHTML = pages.map(p=>`
+    <div class="connection-card" id="page-card-${p.id}" onclick="selectFbPage('${p.id}','${p.name}','${p.access_token}')">
+      <div class="page-icon">${p.name[0]}</div>
+      <div class="page-info">
+        <div class="page-name">${p.name}</div>
+        <div class="page-id">ID: ${p.id}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function selectFbPage(id, name, token){
+  fbSelectedPage = {id, name, token};
+  document.querySelectorAll('.connection-card').forEach(c=>c.classList.remove('selected'));
+  document.getElementById(`page-card-${id}`)?.classList.add('selected');
+  document.getElementById('fb-compose-section').style.display='block';
+}
+
+function toggleFbSchedule(){
+  fbScheduledOn = !fbScheduledOn;
+  const sw = document.getElementById('fb-schedule-sw');
+  sw.classList.toggle('on', fbScheduledOn);
+  document.getElementById('fb-sched-inputs').style.display = fbScheduledOn?'block':'none';
+}
+
+async function postToFacebook(){
+  if(!fbSelectedPage){showFbPostMsg('Chọn page trước!','alert-err');return;}
+  const text = document.getElementById('fb-post-text').value.trim();
+  if(!text){showFbPostMsg('Nhập nội dung bài đăng!','alert-err');return;}
+
+  let body = {message:text, access_token:fbSelectedPage.token};
+
+  if(fbScheduledOn){
+    const date = document.getElementById('fb-sched-date').value;
+    const time = document.getElementById('fb-sched-time').value;
+    if(!date||!time){showFbPostMsg('Chọn ngày và giờ!','alert-err');return;}
+    const ts = Math.floor(new Date(`${date}T${time}`).getTime()/1000);
+    const now = Math.floor(Date.now()/1000);
+    if(ts < now+600){showFbPostMsg('Thời gian phải sau ít nhất 10 phút!','alert-err');return;}
+    body.scheduled_publish_time = ts;
+    body.published = false;
+  }
+
+  showFbPostMsg('⏳ Đang đăng lên Facebook…','alert-info');
+  try{
+    const res = await fetch(`https://graph.facebook.com/v19.0/${fbSelectedPage.id}/feed`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(body)
+    });
+    const data = await res.json();
+    if(data.error){showFbPostMsg(`❌ Lỗi: ${data.error.message}`,'alert-err');return;}
+    showFbPostMsg(`✅ Đăng thành công! Post ID: ${data.id}`,'alert-success');
+    document.getElementById('fb-post-text').value='';
+    // add to queue
+    queue.push({id:nextId++,text,branch:fbSelectedPage.name,platform:'facebook',status:fbScheduledOn?'scheduled':'posted',time:new Date().toLocaleString('vi-VN').replace(',','')});
+    renderQueue();updateHeaderStats();updateQueueBadge();
+  }catch(e){
+    showFbPostMsg('Lỗi kết nối Graph API.','alert-err');
+  }
+}
+
+function showFbMsg(msg, cls){
+  const el = document.getElementById('fb-token-msg');
+  el.innerHTML = `<div class="alert ${cls}">${msg}</div>`;
+}
+function showFbPostMsg(msg, cls){
+  const el = document.getElementById('fb-post-msg');
+  el.innerHTML = `<div class="alert ${cls}">${msg}</div>`;
+  el.style.display='block';
+}
+
+// ─── BRANCHES ─────────────────────────────────────────────────────────────────
+function openAddBranch(){
+  document.getElementById('new-branch-name').value='';
+  document.getElementById('new-branch-loc').value='';
+  document.getElementById('add-modal').style.display='flex';
+  document.getElementById('new-branch-name').focus();
+}
+
+function closeModal(e){
+  if(e.target===document.getElementById('add-modal'))
+    document.getElementById('add-modal').style.display='none';
+}
+
+function addBranch(){
+  const name = document.getElementById('new-branch-name').value.trim();
+  const loc = document.getElementById('new-branch-loc').value.trim();
+  if(!name){document.getElementById('new-branch-name').focus();return;}
+  branches.push({id:nextId++,name,loc:loc||'—',live:true,posts:0,reach:0,colorIdx:selectedColor});
+  document.getElementById('add-modal').style.display='none';
+  renderSidebar();renderBranchCards();renderMetrics();
+  updateHeaderStats();populateComposeBranches();
+}
+
+// ─── TABS ─────────────────────────────────────────────────────────────────────
+function showTab(tab){
+  currentTab = tab;
+  ['overview','queue','compose','facebook'].forEach(t=>{
+    document.getElementById('tab-'+t).style.display = t===tab?'block':'none';
+  });
+  document.querySelectorAll('.nav-item').forEach((el,i)=>{
+    el.classList.remove('active');
+  });
+  const mapping = {overview:0,queue:1,compose:2,facebook:3};
+  document.querySelectorAll('.nav-item')[mapping[tab]]?.classList.add('active');
+  const titles = {overview:'Tổng quan hệ thống',queue:'Hàng chờ đăng bài',compose:'Soạn bài mới',facebook:'Facebook Page API'};
+  document.getElementById('topbar-title').textContent = titles[tab]||tab;
+  document.getElementById('topbar-sub').textContent = {overview:'Tất cả chi nhánh',queue:'Quản lý lịch đăng',compose:'Tạo nội dung với AI',facebook:'Kết nối & đăng trực tiếp'}[tab]||'';
+}
+
+// ─── UTILS ───────────────────────────────────────────────────────────────────
+function fmtNum(n){
+  if(n>=1000000) return (n/1000000).toFixed(1)+'M';
+  if(n>=1000) return (n/1000).toFixed(1)+'K';
+  return n.toString();
+}
+
+// ─── BOOT ────────────────────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
